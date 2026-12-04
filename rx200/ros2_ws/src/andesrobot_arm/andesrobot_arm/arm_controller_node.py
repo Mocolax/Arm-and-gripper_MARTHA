@@ -193,20 +193,28 @@ class ArmController(Node):
             raise RuntimeError('Objetivo rechazado por alcance o coordenadas inválidas')
         return x, y, z
 
-    def pre_posicion(self, punto):
+    def ir_a(self, punto, altura, tiempo):
+        """Lleva la punta de la pinza a `altura` metros sobre el punto, con la pinza vertical."""
         self.comprobar_parada()
         x, y, z = punto
         _, exito = self.bot.arm.set_ee_pose_components(
-            x=x, y=y, z=z + PRE_Z, pitch=AGARRE_PITCH, moving_time=self.t_mov,
+            x=x, y=y, z=z + altura, pitch=AGARRE_PITCH, moving_time=tiempo,
         )
         if not exito:
-            raise RuntimeError('Pre-agarre fuera de alcance; no se continúa')
+            raise RuntimeError('Punto fuera de alcance; no se continúa')
 
-    def vertical(self, goal, tipo, status, dz):
+    def pre_posicion(self, punto):
+        self.ir_a(punto, PRE_Z, self.t_mov)
+
+    def vertical(self, goal, tipo, status, punto, altura):
+        # NO se usa set_ee_cartesian_trajectory: el driver xs_sdk de Interbotix calcula mal el
+        # tiempo entre puntos de una trayectoria (resta solo nanosegundos e ignora los segundos).
+        # Al cruzar un segundo la trayectoria se descontrola, el driver queda marcado como
+        # "moviéndose" y rechaza las siguientes ("Trajectory rejected since joints are still
+        # moving") sin que la API se entere: el brazo se quedaba pegado a la mesa. Un movimiento
+        # normal de 8 cm con la pinza fija sale prácticamente recto.
         self.informar(goal, tipo, status)
-        # Si falla no cerrar ni continuar a ciegas cerca de la mesa.
-        if not self.bot.arm.set_ee_cartesian_trajectory(z=dz, moving_time=self.t_bajada):
-            raise RuntimeError('Falló la trayectoria vertical; revise el brazo')
+        self.ir_a(punto, altura, self.t_bajada)
 
     def agarrar(self, goal, tipo):
         if goal.request.mode != 'grasp':
@@ -216,11 +224,11 @@ class ArmController(Node):
         self.comprobar_parada()
         self.pinza.ordenar('release')
         self.pre_posicion(punto)
-        self.vertical(goal, tipo, 'descend', -PRE_Z)
+        self.vertical(goal, tipo, 'descend', punto, 0.0)
         self.informar(goal, tipo, 'grasp')
         self.pinza.ordenar('grasp')
         detectado = self.pinza.estado()[1]
-        self.vertical(goal, tipo, 'lift', PRE_Z)
+        self.vertical(goal, tipo, 'lift', punto, PRE_Z)
         self.informar(goal, tipo, 'carry')
         self.bot.arm.go_to_home_pose(moving_time=self.t_mov)
         return detectado
@@ -228,10 +236,10 @@ class ArmController(Node):
     def soltar(self, goal, tipo):
         punto = self.preparar(goal, tipo)
         self.pre_posicion(punto)
-        self.vertical(goal, tipo, 'descend', -PRE_Z)
+        self.vertical(goal, tipo, 'descend', punto, 0.0)
         self.informar(goal, tipo, 'release')
         self.pinza.ordenar('release')
-        self.vertical(goal, tipo, 'lift', PRE_Z)
+        self.vertical(goal, tipo, 'lift', punto, PRE_Z)
         self.informar(goal, tipo, 'home')
         return self.bot.arm.go_to_home_pose(moving_time=self.t_mov) is not False
 

@@ -31,7 +31,9 @@ def main():
          lambda: arm.set_ee_pose_components(x=0.20, y=0.10, z=0.15)),
         ('Mirar hacia abajo sobre la mesa: x=0.25 m, z=0.10 m, pitch=1.2 rad',
          lambda: arm.set_ee_pose_components(x=0.25, z=0.10, pitch=1.2)),
-        ('Bajar 5 cm en línea recta', lambda: arm.set_ee_cartesian_trajectory(z=-0.05)),
+        # No se usa set_ee_cartesian_trajectory: el driver tiene un bug de tiempos que deja el
+        # brazo trabado (ver arm_controller_node.py). Un movimiento normal corto sale casi recto.
+        ('Bajar 5 cm', lambda: arm.set_ee_pose_components(x=0.25, z=0.05, pitch=1.2)),
         ('Cerrar la pinza', gripper.grasp),
         ('Volver a home', arm.go_to_home_pose),
         ('Ir a la pose de reposo (sleep)', arm.go_to_sleep_pose),

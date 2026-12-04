@@ -50,7 +50,6 @@ def controlador(monkeypatch):
     nodo = ArmController.__new__(ArmController)
     nodo.bot = SimpleNamespace(arm=Mock())
     nodo.bot.arm.set_ee_pose_components.return_value = ([], True)
-    nodo.bot.arm.set_ee_cartesian_trajectory.return_value = True
     nodo.pinza = Mock()
     nodo.pinza.estado.return_value = ('holding_object', True)
     nodo.t_mov, nodo.t_bajada = 3.0, 4.5
@@ -77,12 +76,15 @@ def test_secuencia_agarre_y_tiempos_fijos(controlador):
         'approach', 'descend', 'grasp', 'lift', 'carry',
     ]
     controlador.bot.arm.capture_joint_positions.assert_called_once()
-    controlador.bot.arm.set_ee_pose_components.assert_called_once_with(
-        x=0.25, y=0.0, z=0.10 + AJUSTE_Z + PRE_Z, pitch=AGARRE_PITCH, moving_time=3.0,
-    )
-    assert [c.kwargs for c in controlador.bot.arm.set_ee_cartesian_trajectory.call_args_list] == [
-        {'z': -PRE_Z, 'moving_time': 4.5}, {'z': PRE_Z, 'moving_time': 4.5},
+    # Pre-agarre, bajada y subida: movimientos normales (nunca trayectorias del driver, que
+    # tiene un bug de tiempos). Bajada y subida con el tiempo lento.
+    z = 0.10 + AJUSTE_Z
+    assert [c.kwargs for c in controlador.bot.arm.set_ee_pose_components.call_args_list] == [
+        dict(x=0.25, y=0.0, z=z + PRE_Z, pitch=AGARRE_PITCH, moving_time=3.0),
+        dict(x=0.25, y=0.0, z=z, pitch=AGARRE_PITCH, moving_time=4.5),
+        dict(x=0.25, y=0.0, z=z + PRE_Z, pitch=AGARRE_PITCH, moving_time=4.5),
     ]
+    controlador.bot.arm.set_ee_cartesian_trajectory.assert_not_called()
     assert [c.args[0] for c in controlador.pinza.ordenar.call_args_list] == ['release', 'grasp']
 
 
@@ -107,19 +109,21 @@ def test_rechaza_alcance_sin_ordenar_movimiento(controlador, x, z):
 
 
 def test_bajada_fallida_no_cierra_ni_va_a_home(controlador):
-    controlador.bot.arm.set_ee_cartesian_trajectory.return_value = False
-    with pytest.raises(RuntimeError, match='trayectoria'):
+    # El pre-agarre funciona; la bajada no tiene solución de cinemática inversa.
+    controlador.bot.arm.set_ee_pose_components.side_effect = [([], True), ([], False)]
+    with pytest.raises(RuntimeError, match='alcance'):
         controlador.agarrar(meta(PickObject), PickObject)
     controlador.pinza.ordenar.assert_called_once_with('release')
     controlador.bot.arm.go_to_home_pose.assert_not_called()
 
 
 def test_parada_durante_bajada_no_cierra(controlador):
-    def bajar(**_):
+    def mover(**_):
+        # La parada llega mientras el brazo va al pre-agarre: no debe bajar ni cerrar.
         controlador.parada.set()
-        return True
+        return [], True
 
-    controlador.bot.arm.set_ee_cartesian_trajectory.side_effect = bajar
+    controlador.bot.arm.set_ee_pose_components.side_effect = mover
     with pytest.raises(RuntimeError, match='Parada activa'):
         controlador.agarrar(meta(PickObject), PickObject)
     controlador.pinza.ordenar.assert_called_once_with('release')
