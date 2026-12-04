@@ -1,0 +1,15 @@
+# Modos del RX200 para el driver oficial (xs_sdk). Copia de los de Interbotix con UN cambio:
+# cada orden del brazo dura 0.3 s en vez de 2 s. Con 2 s el teleop por teclado iba arrastrado,
+# porque cada tecla reinicia el movimiento. La API (robot.sh api) fija su propio tiempo al iniciar.
+groups:
+  arm:
+    operating_mode: position
+    profile_type: time           # perfiles en milisegundos
+    profile_velocity: 300        # duración de cada movimiento [ms]
+    profile_acceleration: 100    # tiempo de aceleración [ms]
+    torque_enable: true
+
+singles:
+  gripper:
+    operating_mode: pwm          # la pinza se maneja por fuerza (PWM), como espera AutoPick
+    torque_enable: true

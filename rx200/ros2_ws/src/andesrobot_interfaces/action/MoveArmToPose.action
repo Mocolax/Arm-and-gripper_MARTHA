@@ -1,0 +1,9 @@
+# Contrato de integración AndesRobot: pose nombrada o punto hacia el cual mirar.
+string pose_name
+geometry_msgs/PointStamped look_target
+---
+# Indica si se alcanzó la pose.
+bool success
+---
+# Etapa actual o explicación del fallo.
+string status

@@ -1,0 +1,9 @@
+# Contrato de integración AndesRobot: pose del objeto y modo grasp o handover.
+geometry_msgs/PoseStamped target_pose
+string mode
+---
+# Indica si se logró agarrar el objeto.
+bool success
+---
+# Etapa actual o explicación del fallo.
+string status

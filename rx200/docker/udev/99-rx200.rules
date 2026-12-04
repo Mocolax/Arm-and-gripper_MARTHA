@@ -1,0 +1,6 @@
+# Reglas udev del brazo. Instalar UNA vez en cada PC (este y el de Martha), ver README.
+# U2D2 (FTDI FT232H) del RX200: nombre fijo /dev/ttyDXL, que es el que usa la configuración
+# oficial de Interbotix, y latencia de 1 ms para leer los motores rápido.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6014", ENV{ID_MM_DEVICE_IGNORE}="1", ATTR{device/latency_timer}="1", MODE:="0666", SYMLINK+="ttyDXL"
+# RealSense D435i: acceso USB para el usuario del contenedor (no es root).
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="8086", ATTRS{idProduct}=="0b3a", MODE:="0666"

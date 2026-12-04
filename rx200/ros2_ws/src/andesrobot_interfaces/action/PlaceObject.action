@@ -1,0 +1,8 @@
+# Contrato de integración AndesRobot: pose donde se debe soltar el objeto.
+geometry_msgs/PoseStamped target_pose
+---
+# Indica si se completó la colocación.
+bool success
+---
+# Etapa actual o explicación del fallo.
+string status

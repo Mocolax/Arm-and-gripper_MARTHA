@@ -1,0 +1,15 @@
+# Fuentes oficiales de Interbotix. SHA de las ramas humble consultadas el 2026-12-04.
+# Solo se compila la descripción y su árbol de dependencias en esta primera etapa.
+repositories:
+  interbotix_ros_core:
+    type: git
+    url: https://github.com/Interbotix/interbotix_ros_core.git
+    version: af18d4fe24ba08e09a0f1e92afaca1863e3205de
+  interbotix_ros_toolboxes:
+    type: git
+    url: https://github.com/Interbotix/interbotix_ros_toolboxes.git
+    version: f52234371b9ec1cb1f5ee8241da32e6b8476fa5c
+  interbotix_ros_manipulators:
+    type: git
+    url: https://github.com/Interbotix/interbotix_ros_manipulators.git
+    version: b66d5b905725351dd71d3251a06cd3f4c777940f
