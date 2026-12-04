@@ -9,5 +9,7 @@ __pycache__/
 .env
 # Los modelos y datasets de visión se incorporarán en una etapa independiente.
 *.pt
+# Excepción: el modelo que usa el robot debe viajar con el repo.
+!autopick/modelo_robocup/best.pt
 *.bag
 *.db3

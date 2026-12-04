@@ -4,6 +4,10 @@ services:
   ros:
     build:
       context: .
+      # Tu UID/GID: los archivos que cree el contenedor serán tuyos (ver README si no es 1000).
+      args:
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
     image: andesrobot_arm:humble
     container_name: andesrobot_arm
     network_mode: host
@@ -20,9 +24,9 @@ services:
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ../ros2_ws:/ros2_ws:rw
-      # AutoPick de Manuel (repo RX200_Rutas_ProbablesRobocup, al lado de este repo).
-      # Sus rutas enseñadas se guardan en esa carpeta del host.
-      - ../../../RX200_Rutas_ProbablesRobocup:/autopick:rw
+      # AutoPick y modelo YOLO de Manuel, copiados en este repo (autopick/). Las rutas
+      # enseñadas se guardan en autopick/rutas/ del host.
+      - ../autopick:/autopick:rw
       # USB del brazo (U2D2 -> /dev/ttyDXL) y de la RealSense. /dev completo y privileged para
       # que el contenedor vea los dispositivos aunque se conecten después de arrancarlo.
       - /dev:/dev

@@ -9,7 +9,9 @@
 - Contrato del equipo: https://alejapinzonf.github.io/Robot_arquitecture_ROS2/ . El brazo expone
   `/arm/*`; las cámaras pertenecen a Visión. No publicar TF del robot completo al integrarlo:
   `robot_state_publisher` es responsabilidad de Estructura.
-- La imagen extiende `martha:humble`, sin modificarla ni alterar los Dockerfile de los otros repos.
+- La imagen parte de `osrf/ros:humble-desktop` y es autónoma (no usa imágenes de otros repos).
+  Versiones fijas en el Dockerfile y en `docker/rx200.repos`; el repo debe funcionar completo en
+  cualquier PC.
   YOLO y PyTorch (CPU) van solo en esta imagen del brazo.
 - No crear commits, remotos o publicaciones sin petición del usuario.
 

@@ -15,9 +15,9 @@ de software ROS que va dentro de `src/`. Son tres niveles distintos:
 ~/AndesRobot/
 ├── Navegation/                         # Repositorio de Navegación, sin cambios
 ├── Structure-Embedded-Systems_MATHA/   # Repositorio de Estructura, sin cambios
-├── RX200_Rutas_ProbablesRobocup/       # AutoPick y modelo YOLO de Manuel (rama martha-ssh)
 └── Arm-and-gripper_MARTHA/             # Repositorio de Brazo y Garra (fork)
     └── rx200/                          # Este workspace: RX200 real + cámara de la pinza
+        ├── autopick/                     # AutoPick y modelo YOLO de Manuel (ver su README)
         ├── docker/                       # Imagen, contenedor y rx200.repos
         ├── sim.sh                        # Preparar, compilar, ver modelo y probar
         ├── robot.sh                      # Brazo real: driver, cámara y AutoPick
@@ -43,22 +43,17 @@ Vive en `rx200/` del fork de `AndesRobot-Oficial/Arm-and-gripper_MARTHA`, al lad
 Necesitas Docker Engine, el plugin `docker compose` y permiso para usar Docker sin `sudo`.
 Para ventanas, necesitas una sesión gráfica X11/XWayland y `xhost` (`x11-xserver-utils`).
 
-Comprueba si ya tienes la imagen de los otros equipos:
+Todo lo necesario está en este repo: la imagen parte de `osrf/ros:humble-desktop` (no depende
+de imágenes de otros equipos) y las versiones de PyTorch, YOLO e Interbotix están fijas. Clona el
+repo, cambia a la rama `rx200` y construye (la primera vez tarda: descarga ~2 GB):
 
 ```bash
-docker image inspect martha:humble
+git clone https://github.com/Mocolax/Arm-and-gripper_MARTHA.git ~/AndesRobot/Arm-and-gripper_MARTHA
+cd ~/AndesRobot/Arm-and-gripper_MARTHA && git switch rx200
 ```
 
-Si no existe, constrúyela con la receta existente de Navegación (no cambia sus archivos):
-
-```bash
-cd ~/AndesRobot/Navegation
-docker build --build-arg USER_UID="$(id -u)" --build-arg USER_GID="$(id -g)" \
-    -t martha:humble docker
-```
-
-La imagen base debe usar tu UID/GID para no generar archivos con otro dueño.
-La imagen del brazo se llama **`andesrobot_arm:humble`**; no reemplaza `martha:humble`.
+La imagen usa UID/GID 1000 (el primer usuario de Ubuntu). Si `id -u` te da otro número, construye
+con `USER_UID=$(id -u) USER_GID=$(id -g) ./sim.sh preparar` para que los archivos sean tuyos.
 
 ```bash
 cd ~/AndesRobot/Arm-and-gripper_MARTHA/rx200
@@ -122,8 +117,8 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 Desconecta y vuelve a conectar el U2D2; `ls -l /dev/ttyDXL` debe mostrar el enlace.
 Si cambiaste algo en `docker/`, reconstruye con `./sim.sh preparar`.
 
-El AutoPick de Manuel vive en `~/AndesRobot/RX200_Rutas_ProbablesRobocup` (rama `martha-ssh`, sin DroidCam)
-y el contenedor lo ve en `/autopick`. Abre **tres terminales** en esta carpeta:
+El AutoPick de Manuel está en `autopick/` (sin DroidCam; ver `autopick/README.md`) y el
+contenedor lo ve en `/autopick`. Abre **tres terminales** en esta carpeta:
 
 ```bash
 ./robot.sh brazo      # 1. driver: /rx200/joint_states y /rx200/commands/*
@@ -145,7 +140,7 @@ ROS_DOMAIN_ID=12 ros2 run rqt_image_view rqt_image_view /arm/autopick/image/comp
 
 Antes de mover: base atornillada, área despejada y la mano en la parada física. `ESC` es una
 parada lógica, **no sustituye la física**; las flechas del teclado también envían `ESC`.
-Las rutas enseñadas se guardan en `~/AndesRobot/RX200_Rutas_ProbablesRobocup/rutas/`.
+Las rutas enseñadas se guardan en `autopick/rutas/`.
 
 ## Agarrar un objeto con la cámara
 
