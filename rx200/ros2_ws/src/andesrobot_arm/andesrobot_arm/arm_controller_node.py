@@ -23,14 +23,17 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from andesrobot_arm import crear_bot
 
 
-# Pose medida en el robot real el 2026-12-04: pinza a ~23 cm mirando 49° abajo;
-# cámara a ~31 cm. Ángulos [rad]: cintura, hombro, codo, muñeca y giro de muñeca.
-OBSERVACION = [-0.100, -0.923, 0.479, 1.302, 0.0]
+# Pose de observación [rad]: cintura, hombro, codo, muñeca y giro de muñeca. Partió de la pose
+# medida en el robot (2026-12-04, [-0.100, -0.923, 0.479, 1.302, 0.0]: pinza a ~23 cm mirando 49°
+# abajo) y se retrocedió 6 cm a lo largo de la dirección en que mira la cámara (cinemática
+# inversa, misma orientación): la cámara queda más arriba y atrás y ve más mesa.
+OBSERVACION = [-0.100, -0.957, 0.212, 1.604, 0.0]
 PRE_Z = 0.08  # Separación vertical del pre-agarre [m].
 AGARRE_PITCH = 1.4  # Pinza casi vertical, mirando abajo [rad].
 # Corrección provisional medida con la cuchara: quedaba ~3 cm sobre la mesa.
 # Compensa el montaje aún sin calibrar; negativo baja más. Se conserva el ajuste probado.
-AJUSTE_Z = float(os.environ.get('AJUSTE_Z', '-0.03'))
+# -0.05 = valor que mejor agarró en el robot real (2026-12-04).
+AJUSTE_Z = float(os.environ.get('AJUSTE_Z', '-0.05'))
 
 
 def renombrar_joints(nombres, posiciones, velocidades):

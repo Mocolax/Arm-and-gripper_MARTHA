@@ -16,6 +16,12 @@ from rclpy.time import Time
 from tf2_geometry_msgs import do_transform_pose
 from tf2_ros import Buffer, TransformException, TransformListener
 
+# Desplazamiento del punto de agarre por objeto, en metros y en la base del brazo
+# (x al frente, y a la izquierda, z arriba). Se suma al centro que da la cámara.
+# El vaso lo detecta el modelo como 'bowl' (no tiene clase 'cup'); +4 cm en y medido en el robot
+# real el 2026-12-04 para tomarlo por el borde.
+OFFSETS = {'bowl': (0.0, 0.04, 0.0)}
+
 
 class PruebaBrazo(Node):
     def __init__(self, label):
@@ -57,9 +63,9 @@ class PruebaBrazo(Node):
                     cuenta = cuenta + 1 if objeto.label == anterior else 1
                     anterior = objeto.label
                     if cuenta >= 3:
-                        return PoseStamped(header=msg.header, pose=objeto.pose)
+                        return objeto.label, PoseStamped(header=msg.header, pose=objeto.pose)
                 self.condicion.wait(timeout=max(0, desde + 5.0 - time.monotonic()))
-        return None
+        return None, None
 
     def esperar(self, futuro):
         # El executor gira en otro hilo: el principal puede esperar sin bloquear TF ni feedback.
@@ -87,7 +93,7 @@ class PruebaBrazo(Node):
         return self.enviar(self.move, MoveArmToPose.Goal(pose_name=nombre))
 
     def agarrar(self, desde):
-        objetivo = self.esperar_objeto(desde)
+        label, objetivo = self.esperar_objeto(desde)
         if objetivo is None:
             print('Sin tres detecciones nuevas del mismo label en 5 s. Revise cámara y detector.')
             return
@@ -105,10 +111,16 @@ class PruebaBrazo(Node):
         except TransformException as exc:
             print(f'Sin TF para guardar dónde soltar; no se agarra: {exc}')
             return
-        # Congelar antes de mover: la cámara viaja con la pinza. Guardar en base para soltar
-        # no depende de dónde termine la cámara después del agarre.
+        dx, dy, dz = OFFSETS.get(label, (0.0, 0.0, 0.0))
+        p = guardada.pose.position
+        p.x, p.y, p.z = p.x + dx, p.y + dy, p.z + dz
+        print(f'{label}: agarrando en x={p.x * 100:.1f}, y={p.y * 100:.1f}, z={p.z * 100:.1f} cm'
+              + (f' (offset {dx * 100:+.0f}, {dy * 100:+.0f}, {dz * 100:+.0f} cm)'
+                 if label in OFFSETS else ''))
+        # Congelar antes de mover: la cámara viaja con la pinza. Se manda en la base del brazo
+        # (ya con el offset) y se guarda igual para soltar en el mismo sitio.
         self.pose_guardada = guardada
-        self.enviar(self.pick, PickObject.Goal(target_pose=objetivo, mode='grasp'))
+        self.enviar(self.pick, PickObject.Goal(target_pose=guardada, mode='grasp'))
 
 
 def main(args=None):

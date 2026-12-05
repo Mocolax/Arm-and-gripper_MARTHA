@@ -22,7 +22,7 @@ def confirmar(monkeypatch, mensajes, label=''):
     nodo.label = label
     nodo.condicion = threading.Condition()
     nodo.mensajes = deque(mensajes)
-    return nodo.esperar_objeto(time.monotonic())
+    return nodo.esperar_objeto(time.monotonic())[1]  # (label, pose): aquí basta la pose
 
 
 def test_solo_mensajes_posteriores_y_mayor_confianza(monkeypatch):

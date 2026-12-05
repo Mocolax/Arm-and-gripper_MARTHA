@@ -144,6 +144,12 @@ Las rutas enseñadas se guardan en `autopick/rutas/`.
 
 ## Agarrar un objeto con la cámara
 
+**Atajo: dos terminales.** Todo lo que no necesita teclado (driver, controlador, cámara y
+detector) arranca junto con `./robot.sh todo`; en otra terminal, `./robot.sh agarrar`. Las
+piezas por separado (abajo) siguen sirviendo para reiniciar solo una. `LENTO` y `AJUSTE_Z` se
+ponen delante de `todo`, por ejemplo `LENTO=1.5 AJUSTE_Z=-0.04 ./robot.sh todo`
+(`AJUSTE_Z` vale -0.05 por defecto: el que mejor agarró en el robot).
+
 La cadena es **RealSense → camera_driver_node → object_detector_node → orquestador →
 arm_controller_node → API de Interbotix**. Los tipos están en `andesrobot_interfaces`.
 Visión es dueña de las cámaras; este launch local permite probarlas mientras se integra MARTHA.
@@ -196,7 +202,7 @@ probada: abrir, pre-agarre, bajar, cerrar, subir y carry (= home por ahora).
 `s` coloca en la pose guardada y vuelve a observación; `h` va a home; `d` a sleep;
 `q` sale sin mover. `sleep` es una extensión local fuera del contrato.
 `./robot.sh descanso` también necesita el controlador. LENTO es ahora variable de entorno:
-`LENTO=2 AJUSTE_Z=-0.03 ./robot.sh controlador`. Los tiempos se fijan al iniciar para evitar
+`LENTO=2 AJUSTE_Z=-0.04 ./robot.sh controlador`. Los tiempos se fijan al iniciar para evitar
 que la API acumule lentitud. El estado holding_object es una estimación por apertura del dedo.
 
 En RViz usa **Fixed Frame: `rx200/base_link`** y TF para revisar el montaje. Imagen anotada:
