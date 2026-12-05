@@ -24,6 +24,7 @@
   <exec_depend>andesrobot_interfaces</exec_depend>
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>interbotix_xs_modules</exec_depend>
+  <exec_depend>interbotix_xs_msgs</exec_depend>
   <exec_depend>interbotix_common_modules</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>

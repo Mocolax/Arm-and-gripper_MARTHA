@@ -18,7 +18,7 @@ EOF
 
 # exec por sí solo no carga ROS: todos los comandos pasan por nuestro entrypoint.
 run_ros() {
-    "${DC[@]}" exec -T ros /rx200_entrypoint.sh "$@"
+    "${DC[@]}" exec -T -e DISPLAY="${DISPLAY:-}" ros /rx200_entrypoint.sh "$@"
 }
 
 case "${1:-modelo}" in
@@ -51,6 +51,6 @@ case "${1:-modelo}" in
         run_ros bash -c \
             'cd /ros2_ws/src/andesrobot_arm && python3 -m pytest -q test'
         ;;
-    shell) "${DC[@]}" exec ros /rx200_entrypoint.sh bash ;;
+    shell) "${DC[@]}" exec -e DISPLAY="${DISPLAY:-}" ros /rx200_entrypoint.sh bash ;;
     modelo) run_ros ros2 launch andesrobot_arm display.launch.py ;;
 esac

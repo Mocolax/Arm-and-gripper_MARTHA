@@ -147,8 +147,8 @@ Las rutas enseñadas se guardan en `autopick/rutas/`.
 **Atajo: dos terminales.** Todo lo que no necesita teclado (driver, controlador, cámara y
 detector) arranca junto con `./robot.sh todo`; en otra terminal, `./robot.sh agarrar`. Las
 piezas por separado (abajo) siguen sirviendo para reiniciar solo una. `LENTO` y `AJUSTE_Z` se
-ponen delante de `todo`, por ejemplo `LENTO=1.5 AJUSTE_Z=-0.04 ./robot.sh todo`
-(`AJUSTE_Z` vale -0.05 por defecto: el que mejor agarró en el robot).
+ponen delante de `todo`, por ejemplo `LENTO=1.5 AJUSTE_Z=0.01 ./robot.sh todo`
+(`AJUSTE_Z` sube o baja el agarre en metros; vale 0 desde que la cámara está calibrada).
 
 La cadena es **RealSense → camera_driver_node → object_detector_node → orquestador →
 arm_controller_node → API de Interbotix**. Los tipos están en `andesrobot_interfaces`.
@@ -173,8 +173,7 @@ Color y profundidad alineada conservan la hora del driver y usan
 El RX200 publica sus cinco articulaciones como `joint_1` a `joint_5` y sus dos dedos;
 no inventamos `joint_6` ni `vertical_lift_joint` inexistentes.
 
-El montaje medido se conserva en `launch/camara.launch.py`: x=-0.065, y=0.035, z=0.045 m,
-roll/pitch/yaw=0. No es una calibración fina. TF conecta `rx200/ee_gripper_link` con
+El montaje calibrado está en `launch/camara.launch.py` (ver "Calibrar la cámara"). TF conecta `rx200/ee_gripper_link` con
 `gripper_camera_link`; RealSense publica `gripper_camera_color_optical_frame` y un TF identidad
 añade el alias `gripper_camera_optical_frame`. RealSense 4.59.2 usa tópicos privados, verificados
 en su fuente `rs_node_setup.cpp` y la documentación instalada: `/realsense_garra/color/image_raw`,
@@ -202,7 +201,7 @@ probada: abrir, pre-agarre, bajar, cerrar, subir y carry (= home por ahora).
 `s` coloca en la pose guardada y vuelve a observación; `h` va a home; `d` a sleep;
 `q` sale sin mover. `sleep` es una extensión local fuera del contrato.
 `./robot.sh descanso` también necesita el controlador. LENTO es ahora variable de entorno:
-`LENTO=2 AJUSTE_Z=-0.04 ./robot.sh controlador`. Los tiempos se fijan al iniciar para evitar
+`LENTO=2 AJUSTE_Z=0.01 ./robot.sh controlador`. Los tiempos se fijan al iniciar para evitar
 que la API acumule lentitud. El estado holding_object es una estimación por apertura del dedo.
 
 En RViz usa **Fixed Frame: `rx200/base_link`** y TF para revisar el montaje. Imagen anotada:
@@ -231,6 +230,41 @@ No hay detección de colisiones. `/base/emergency_stop=True` bloquea nuevas meta
 etapas hasta reiniciar el controlador, pero NO retira trayectorias ya enviadas ni sustituye
 la parada física. Ctrl+C no ordena retornos; salir del cliente no cancela una acción en curso.
 No ejecutes `api` ni `autopick` con el controlador abierto.
+
+## Calibrar la cámara
+
+Solo hace falta si la cámara se mueve de su soporte (golpe, desmontaje). Con `./robot.sh todo`
+abierto, deja una lata de pie y quieta a la vista y, en otra terminal:
+
+```bash
+./robot.sh calibrar redbull_can,drink --auto
+```
+
+**El brazo se mueve solo** por 17 poses (unos minutos): área despejada y mano en la parada
+física. Imprime la dispersión (cuánto difiere la posición de la lata entre vistas; busca menos
+de 1 cm de máxima) y los valores nuevos. No los escribe solo: cópialos a
+`launch/camara.launch.py` y reinicia `./robot.sh todo`. Las vistas quedan en
+`ros2_ws/calibracion/`.
+
+Sin `--auto` se hace tocando el objeto con la pinza (sin torque, sujeta el brazo): las
+instrucciones salen en pantalla. `./robot.sh a_mano` quita el torque para leer una pose.
+
+## Herramientas del brazo
+
+| Comando | Qué hace |
+|---|---|
+| `./robot.sh todo` | Driver, controlador, cámara, detector y ventana de la cámara en una terminal. `vista:=false` sin ventana, `camara:=false` sin RealSense, `serie:=<número>` elige la RealSense si hay dos, `modelo:=<ruta .pt>` cambia el modelo YOLO |
+| `./robot.sh agarrar [label]` | ENTER agarra lo que ve la cámara y va a la observación; `s` suelta, `o` observa, `d` descanso |
+| `./robot.sh a_mano` | Quita la fuerza al brazo para moverlo con la mano y te da los ángulos de la pose |
+| `./robot.sh calibrar <label> --auto` | Calibra solo el montaje de la cámara: con un objeto quieto (la lata: `redbull_can,drink`), el brazo lo mira desde 17 poses y busca el montaje con el que todas coinciden. Las vistas quedan en `ros2_ws/calibracion/` (fuera de git) |
+| `./robot.sh calibrar <label>` | Calibración manual: tocas el objeto con la pinza en varios puntos (`g` cambia de pose, `c` calcula y marca puntos sospechosos) |
+
+El driver arranca con `load_configs:=false`: no regraba la EEPROM de los motores, porque para
+hacerlo les quita la fuerza y, con el brazo levantado, se cae. Aun así, apaga el brazo en
+descanso (`d` en `agarrar`).
+
+El modelo YOLO es el del equipo de Visión (27 clases, ver `autopick/README.md`). La lata sale
+como `redbull_can` o `drink`; para ella y para `bag` el detector apunta a la parte más alta.
 
 ## Alcance
 

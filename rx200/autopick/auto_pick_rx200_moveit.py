@@ -1901,7 +1901,7 @@ class AutoPickVisual(Node):
                             msg = CompressedImage()
                             msg.header.stamp = self.get_clock().now().to_msg()
                             msg.header.frame_id = "autopick"
-                            msg.format = "jpeg"
+                            msg.format = "bgr8; jpeg compressed bgr8"  # para rqt
                             msg.data = encoded.tobytes()
                             self.pub_debug_image.publish(msg)
 

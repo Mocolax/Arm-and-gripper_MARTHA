@@ -13,3 +13,5 @@ __pycache__/
 !autopick/modelo_robocup/best.pt
 *.bag
 *.db3
+# Muestras de calibración de la cámara (datos de cada sesión, no código).
+ros2_ws/calibracion/

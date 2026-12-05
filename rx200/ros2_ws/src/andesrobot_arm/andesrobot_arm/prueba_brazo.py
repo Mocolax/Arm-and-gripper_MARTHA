@@ -18,9 +18,9 @@ from tf2_ros import Buffer, TransformException, TransformListener
 
 # Desplazamiento del punto de agarre por objeto, en metros y en la base del brazo
 # (x al frente, y a la izquierda, z arriba). Se suma al centro que da la cámara.
-# El vaso lo detecta el modelo como 'bowl' (no tiene clase 'cup'); +4 cm en y medido en el robot
-# real el 2026-12-04 para tomarlo por el borde.
-OFFSETS = {'bowl': (0.0, 0.04, 0.0)}
+# Vaso: +4 cm en y medido en el robot real el 2026-12-04 (entonces el modelo lo veía como
+# 'bowl'; el modelo de Visión ya tiene 'cup'). Revisar tras calibrar la cámara: puede sobrar.
+OFFSETS = {'cup': (0.0, 0.04, 0.0)}
 
 
 class PruebaBrazo(Node):

@@ -49,6 +49,12 @@ RUN if getent group ${USER_GID} >/dev/null; then \
  && usermod -aG video,sudo,dialout ${USERNAME} \
  && echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME}
 
+# Plugin para ver imágenes comprimidas en rqt_image_view (la imagen anotada del detector). Va en
+# su propia capa al final para no invalidar la caché de PyTorch e Interbotix.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ros-humble-compressed-image-transport \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY entrypoint.sh /rx200_entrypoint.sh
 RUN chmod +x /rx200_entrypoint.sh \
     && echo 'source /opt/ros/humble/setup.bash' >> /home/${USERNAME}/.bashrc \

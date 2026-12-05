@@ -12,13 +12,15 @@ services:
     container_name: andesrobot_arm
     network_mode: host
     ipc: host
+    # Nada aquí depende de las variables de quien lo lanza: si cambiaran entre terminales (tu
+    # .bashrc pone ROS_DOMAIN_ID=30, otra terminal no tiene DISPLAY), Docker recrearía el
+    # contenedor y mataría todo lo que corre dentro. DISPLAY lo pasan robot.sh y sim.sh al entrar.
     environment:
-      DISPLAY: ${DISPLAY:-}
       QT_X11_NO_MITSHM: "1"
       QT_QPA_PLATFORM: xcb
       LIBGL_ALWAYS_SOFTWARE: "1"
       # MARTHA usa el dominio 12 según el contrato; todos los equipos deben coincidir.
-      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-12}
+      ROS_DOMAIN_ID: "12"
       # Ultralytics guarda su configuración aquí (el home del contenedor no es escribible).
       YOLO_CONFIG_DIR: /tmp/Ultralytics
     volumes:

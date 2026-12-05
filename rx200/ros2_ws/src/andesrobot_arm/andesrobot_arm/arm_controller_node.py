@@ -26,14 +26,14 @@ from andesrobot_arm import crear_bot
 # Pose de observación [rad]: cintura, hombro, codo, muñeca y giro de muñeca. Partió de la pose
 # medida en el robot (2026-12-04, [-0.100, -0.923, 0.479, 1.302, 0.0]: pinza a ~23 cm mirando 49°
 # abajo) y se retrocedió 6 cm a lo largo de la dirección en que mira la cámara (cinemática
-# inversa, misma orientación): la cámara queda más arriba y atrás y ve más mesa.
-OBSERVACION = [-0.100, -0.957, 0.212, 1.604, 0.0]
+# inversa, misma orientación): la cámara queda más arriba y atrás y ve más mesa. Después la
+# muñeca se levantó 0.14 rad (~8°) para que la cámara mire un poco más al frente (pinza ~41°).
+OBSERVACION = [-0.100, -0.957, 0.212, 1.464, 0.0]
 PRE_Z = 0.08  # Separación vertical del pre-agarre [m].
 AGARRE_PITCH = 1.4  # Pinza casi vertical, mirando abajo [rad].
-# Corrección provisional medida con la cuchara: quedaba ~3 cm sobre la mesa.
-# Compensa el montaje aún sin calibrar; negativo baja más. Se conserva el ajuste probado.
-# -0.05 = valor que mejor agarró en el robot real (2026-12-04).
-AJUSTE_Z = float(os.environ.get('AJUSTE_Z', '-0.05'))
+# Retoque de la altura de agarre [m]; negativo baja más. Antes valía -0.05 porque la cámara sin
+# calibrar ubicaba los objetos 5 cm arriba; el montaje calibrado (camara.launch.py) ya lo corrige.
+AJUSTE_Z = float(os.environ.get('AJUSTE_Z', '0.0'))
 
 
 def renombrar_joints(nombres, posiciones, velocidades):
@@ -233,7 +233,7 @@ class ArmController(Node):
         detectado = self.pinza.estado()[1]
         self.vertical(goal, tipo, 'lift', punto, PRE_Z)
         self.informar(goal, tipo, 'carry')
-        self.bot.arm.go_to_home_pose(moving_time=self.t_mov)
+        self.ir_a_home()
         return detectado
 
     def soltar(self, goal, tipo):
@@ -244,7 +244,12 @@ class ArmController(Node):
         self.pinza.ordenar('release')
         self.vertical(goal, tipo, 'lift', punto, PRE_Z)
         self.informar(goal, tipo, 'home')
-        return self.bot.arm.go_to_home_pose(moving_time=self.t_mov) is not False
+        return self.ir_a_home()
+
+    def ir_a_home(self):
+        # 'home' del brazo = pose de observación, NO el home de Interbotix (brazo estirado al
+        # frente): un motor molesta al estirarlo (2026-12-05). Así también queda listo para mirar.
+        return self.bot.arm.set_joint_positions(OBSERVACION, moving_time=self.t_mov) is not False
 
     def mover(self, goal, tipo):
         nombre = goal.request.pose_name
@@ -256,14 +261,11 @@ class ArmController(Node):
         self.informar(goal, tipo, nombre)
         self.bot.arm.capture_joint_positions()
         self.comprobar_parada()
-        if nombre == 'look_front':
-            return self.bot.arm.set_joint_positions(
-                OBSERVACION, moving_time=self.t_mov,
-            ) is not False
-        if self.bot.arm.go_to_home_pose(moving_time=self.t_mov) is False:
+        # home, carry y look_front son la misma pose (ver ir_a_home).
+        if not self.ir_a_home():
             return False
-        # sleep es una extensión local, no una pose del contrato. Pasar por home evita
-        # arrastrar la pinza por la mesa al venir desde una pose desconocida.
+        # sleep es una extensión local, no una pose del contrato. Pasar por la observación
+        # (alta) evita arrastrar la pinza por la mesa al venir desde una pose desconocida.
         if nombre == 'sleep':
             self.informar(goal, tipo, 'sleep')
             return self.bot.arm.go_to_sleep_pose(moving_time=self.t_mov) is not False

@@ -30,5 +30,8 @@ setup(
         'object_detector_node = andesrobot_arm.object_detector_node:main',
         'arm_controller_node = andesrobot_arm.arm_controller_node:main',
         'prueba_brazo = andesrobot_arm.prueba_brazo:main',
+        'mover_a_mano = andesrobot_arm.mover_a_mano:main',
+        'calibrar_camara = andesrobot_arm.calibrar_camara:main',
+        'ver_camara = andesrobot_arm.ver_camara:main',
     ]},
 )

@@ -1,27 +1,29 @@
 """Conecta la RealSense al brazo sin duplicar los TF propios de la cámara."""
 
-# MONTAJE: medir con el brazo en home desde la punta de la pinza hasta el centro
-# del vidrio de la cámara. dx: adelante positivo; dy: izquierda positiva;
-# dz: arriba positivo, en metros. pitch: inclinación hacia abajo, en radianes
-# (positivo = mira hacia abajo). roll = pi si la cámara está de cabeza.
-# Medido a mano el 2026-12-04: 6.5 cm atrás, 3.5 cm a la izquierda, 4.5 cm arriba, al derecho,
-# gira con la muñeca, paralela a los dedos (pitch 0). Afinar con un objeto de
-# posición conocida (README).
+# MONTAJE de rx200/ee_gripper_link a gripper_camera_link. x: adelante positivo; y: izquierda
+# positiva; z: arriba positivo, en metros. pitch positivo = mira hacia abajo (radianes).
+# Calibrado el 2026-12-05 con `./robot.sh calibrar redbull_can,drink --auto` (13 vistas; la lata
+# quieta queda ubicada con 0.4 cm de dispersión media). Antes, medido con regla:
+# x=-0.065, y=0.035, z=0.045, ángulos 0.
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     argumentos = [
-        DeclareLaunchArgument('x', default_value='-0.065'),
-        DeclareLaunchArgument('y', default_value='0.035'),
-        DeclareLaunchArgument('z', default_value='0.045'),
-        DeclareLaunchArgument('roll', default_value='0.0'),
-        DeclareLaunchArgument('pitch', default_value='0.0'),
-        DeclareLaunchArgument('yaw', default_value='0.0'),
+        DeclareLaunchArgument('x', default_value='-0.0608'),
+        DeclareLaunchArgument('y', default_value='0.0243'),
+        DeclareLaunchArgument('z', default_value='0.0410'),
+        DeclareLaunchArgument('roll', default_value='0.0002'),
+        DeclareLaunchArgument('pitch', default_value='0.1549'),
+        DeclareLaunchArgument('yaw', default_value='-0.0474'),
+        # Número de serie de la RealSense de la pinza: hace falta cuando hay dos cámaras
+        # conectadas (la de la cabeza es de Visión). Vacío = la primera que encuentre.
+        DeclareLaunchArgument('serie', default_value=''),
     ]
     transformacion = []
     for eje in ('x', 'y', 'z', 'roll', 'pitch', 'yaw'):
@@ -35,6 +37,7 @@ def generate_launch_description():
                 'rgb_camera.color_profile': '640,480,15',
                 'depth_module.depth_profile': '640,480,15',
                 'enable_gyro': False, 'enable_accel': False, 'publish_tf': True,
+                'serial_no': ParameterValue(LaunchConfiguration('serie'), value_type=str),
             }],
         ),
         Node(

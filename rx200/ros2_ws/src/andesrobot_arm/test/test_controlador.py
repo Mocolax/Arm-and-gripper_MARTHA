@@ -194,3 +194,14 @@ def test_sin_objeto_no_declara_exito(controlador):
     assert not resultado.success
     goal.abort.assert_called_once()
     goal.succeed.assert_not_called()
+
+
+def test_angulos_del_brazo_en_orden_del_grupo():
+    from andesrobot_arm.mover_a_mano import angulos_del_brazo
+    from sensor_msgs.msg import JointState
+    msg = JointState(
+        name=['gripper', 'wrist_rotate', 'waist', 'elbow', 'shoulder', 'wrist_angle'],
+        position=[9.0, 0.5, 0.1, 0.3, 0.2, 0.4],
+    )
+    assert angulos_del_brazo(msg) == [0.1, 0.2, 0.3, 0.4, 0.5]
+    assert angulos_del_brazo(JointState(name=['waist'], position=[0.0])) is None
